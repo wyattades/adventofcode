@@ -66,6 +66,11 @@ module AdventIo
 
     raw_input = AdventRequest.get("/#{year}/day/#{day}/input").body
 
+    if raw_input.include?("Please log in to get your puzzle input.")
+      puts "session.txt is empty or expired. Please update it with your new session ID (from the cookie in your browser)"
+      exit 1
+    end
+
     File.write("#{year}/#{day}/input.txt", raw_input)
 
     raw_input
