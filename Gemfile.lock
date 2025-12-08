@@ -6,7 +6,6 @@ GEM
       thor
       tilt
     logger (1.6.1)
-    ostruct (0.6.1)
     prettier_print (1.2.1)
     rbs (3.6.1)
       logger
@@ -33,14 +32,13 @@ PLATFORMS
   x86_64-linux
 
 DEPENDENCIES
-  ostruct
   prettier_print
   syntax_tree
   syntax_tree-haml
   syntax_tree-rbs
 
 RUBY VERSION
-   ruby 3.3.5p100
+   ruby 3.4.4p34
 
 BUNDLED WITH
    2.5.23
