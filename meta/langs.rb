@@ -10,7 +10,7 @@ module Langs
     bun: %i[ts js mjs cjs],
     zig: :zig,
     rust: :rs,
-    elixir: :ex,
+    elixir: :ex
     # golang: :go,
     # dart: :dart,
     # swift: :swift,
@@ -20,26 +20,31 @@ module Langs
     # c: :c,
     # cpp: :cpp,
   }
-  EXTENSIONS =
-    LANGS.each_with_object({}) do |(lang, exts), acc|
-      Array(exts).each { |ext| acc[ext] = lang }
-    end
+  EXTENSIONS = LANGS.each_with_object({}) do |(lang, exts), acc|
+    Array(exts).each { |ext| acc[ext] = lang }
+  end
 
-  def ruby(src_file, raw_input, level:)
+  def ruby(src_file, input_path, level)
     require_relative "../utils/utils.rb"
     require src_file
-    answer = nil
-    duration_s =
-      Benchmark.realtime { answer = Object.send(:"level_#{level}", raw_input) }
+
+    raw_input = File.read(input_path)
+
+    start_s = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    answer = Object.send(:"level_#{level}", raw_input)
+    duration_s = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_s
     duration_ms = duration_s * 1000.0
     {
       answer:,
       program_duration_ms: duration_ms,
-      inner_duration_ms: duration_ms,
+      inner_duration_ms: duration_ms
     }
   end
 
-  def python(src_file, raw_input, level:)
+  def python(src_file, input_path, level)
+
+    arg_type = File.read(src_file).match?(/^def\s*level_1\(\w+:\s*(io\.TextIOWrapper|TextIOWrapper)/) ? :io : :str
+
     python_code = <<~PYTHON
       import json
       import sys
@@ -47,25 +52,29 @@ module Langs
       sys.path.append(#{File.dirname(src_file).to_json})
       from #{File.basename(src_file, ".py")} import level_#{level} as level_fn
 
-      input_data = sys.argv[1]
+      input_path = #{input_path.to_json}
 
-      start = time.time()
-      answer = None
-      try:
-        answer = level_fn(input_data)
-      finally:
-        duration_ms = time.time() - start
-        print(json.dumps({"answer": answer, "duration_ms": duration_ms}))
+      with open(input_path, "r", encoding="utf8") as file:
+          input_data = file if #{arg_type.to_json} == "io" else file.read()
+
+          start = time.time()
+          answer = None
+          try:
+            answer = level_fn(input_data)
+          finally:
+            duration_ms = time.time() - start
+            print(json.dumps({"answer": answer, "duration_ms": duration_ms}))
     PYTHON
 
-    run_lang("python3", "-c", python_code, raw_input)
+    run_lang("python3", "-c", python_code)
   end
 
-  def bun(src_file, raw_input, level:)
+  def bun(src_file, input_path, level)
     ts_code = <<~JAVASCRIPT
+      import * as fs from 'fs';
       import { level_#{level} as level_fn } from "#{src_file}";
 
-      const input = #{raw_input.to_json};
+      const input = fs.readFileSync(#{input_path.to_json}, 'utf8');
 
       const start = performance.now();
       let answer: number | null = null;
@@ -80,7 +89,7 @@ module Langs
     run_lang("bun", "-e", ts_code)
   end
 
-  def zig(src_file, raw_input, level:)
+  def zig(src_file, input_path, level)
     build_src = <<~ZIG
       const std = @import("std");
 
@@ -108,7 +117,7 @@ module Langs
         const start = std.time.Instant.now() catch unreachable;
 
         const answer = try level_fn(&raw_input);
-        
+
         const end = std.time.Instant.now() catch unreachable;
         const duration_ns = end.since(start); // in nanoseconds
         const duration_ms = @as(f64, @floatFromInt(duration_ns)) / 1_000_000.0;
@@ -128,14 +137,14 @@ module Langs
 
       exe_file = File.join(dir, "zig-out/bin/temp_run")
 
-      run_lang(exe_file, raw_input)
+      run_lang(exe_file, File.read(input_path))
     ensure
       File.unlink(temp_file)
       File.unlink(temp_build_file)
     end
   end
 
-  def rust(src_file, raw_input, level:)
+  def rust(src_file, input_path, level)
     main_src = <<~RUST
       use std::env;
       use serde_json::json;
@@ -166,23 +175,25 @@ module Langs
       system(
         "cargo build --release --target-dir #{dir}/.rust-build",
         chdir: dir,
-        exception: true,
+        exception: true
       )
 
       exe_file = File.join(dir, ".rust-build/release/temp_run")
 
-      run_lang(exe_file, raw_input)
+      run_lang(exe_file, File.read(input_path))
     ensure
       File.unlink(temp_file)
     end
   end
 
-  def elixir(src_file, raw_input, level:)
+  def elixir(src_file, input_path, level)
     elixir_code = <<~ELIXIR
       Code.require_file("#{src_file}")
-      
-      {time, answer} = :timer.tc(fn -> 
-        Solution.level_#{level}("#{raw_input}")
+
+      raw_input = File.read!(#{input_path.to_json})
+
+      {time, answer} = :timer.tc(fn ->
+        Solution.level_#{level}(raw_input)
       end)
 
       duration_ms = time / 1000.0
@@ -204,43 +215,46 @@ module Langs
     inner_duration_ms = nil
     found_answer = false
 
-    program_duration_s =
-      Benchmark.realtime do
-        Open3.popen3(*args) do |_stdin, stdout, stderr, wait_thr|
-          Thread.new do
-            while line = stderr.gets
-              $stderr.puts(line)
-            end
-          rescue => err
-            warn "> error reading stderr: #{err}"
+    start_s = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    Open3.popen3(*args) do |_stdin, stdout, stderr, wait_thr|
+      Thread.new do
+        while line = stderr.gets
+          $stderr.puts(line)
+        end
+
+      rescue => err
+        warn("> error reading stderr: #{err}")
+      end
+
+      while line = stdout.gets
+        if !found_answer &&
+            line.start_with?("{") &&
+            line.include?("\"answer\":")
+          parsed = JSON.parse(line.strip)
+          answer = parsed.fetch("answer")
+          if parsed["duration_ms"].is_a?(Numeric)
+            inner_duration_ms = parsed["duration_ms"]
           end
 
-          while line = stdout.gets
-            if !found_answer && line.start_with?("{") &&
-                 line.include?('"answer":')
-              parsed = JSON.parse(line.strip)
-              answer = parsed.fetch("answer")
-              if parsed["duration_ms"].is_a?(Numeric)
-                inner_duration_ms = parsed["duration_ms"]
-              end
-              found_answer = true
-            else
-              $stdout.puts(line)
-            end
-          end
-
-          unless wait_thr.value.success?
-            raise LangError, "exit status #{wait_thr.value.exitstatus}"
-          end
+          found_answer = true
+        else
+          $stdout.puts(line)
         end
       end
+
+      unless wait_thr.value.success?
+        raise LangError, "exit status #{wait_thr.value.exitstatus}"
+      end
+    end
+
+    program_duration_s = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_s
 
     raise LangError, "no answer found in output" unless found_answer
 
     {
       answer:,
       program_duration_ms: program_duration_s * 1000.0,
-      inner_duration_ms:,
+      inner_duration_ms:
     }
   end
 end

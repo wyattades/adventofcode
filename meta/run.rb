@@ -6,6 +6,7 @@ require_relative "langs"
 def as_int(s)
   s.to_i.to_s == s ? s.to_i : nil
 end
+
 def parse_args
   args, _opts = AdventIo.parse_cli
 
@@ -18,11 +19,11 @@ def parse_args
   raise "Invalid day: #{day.inspect}" if (1..25).exclude?(day)
   raise "Invalid level: #{level.inspect}" if (1..2).exclude?(level)
 
-  { year:, day:, level: }
+  {year:, day:, level:}
 rescue => e
-  warn "Usage: meta/run.rb <year> <day> <level>"
-  warn "  Error: #{e.message}"
-  exit 1
+  warn("Usage: meta/run.rb <year> <day> <level>")
+  warn("  Error: #{e.message}")
+  exit(1)
 end
 
 year, day, level = parse_args.values_at(:year, :day, :level)
@@ -30,17 +31,17 @@ year, day, level = parse_args.values_at(:year, :day, :level)
 src_file, lang = AdventIo.src_file(year:, day:)
 
 begin
-  raw_input = AdventIo.get_input(year:, day:)
-  result = Langs.send(lang, src_file, raw_input, level:)
+  input_path = AdventIo.ensure_input_path(year:, day:)
+  result = Langs.send(lang, src_file, input_path, level)
   AdventIo.submit_answer(
     result.dig(:answer),
     year:,
     day:,
     level:,
     program_duration_ms: result.dig(:program_duration_ms),
-    inner_duration_ms: result.dig(:inner_duration_ms),
+    inner_duration_ms: result.dig(:inner_duration_ms)
   )
 rescue Langs::LangError => err
   warn("> #{lang} error: #{err.message}")
-  exit 1
+  exit(1)
 end

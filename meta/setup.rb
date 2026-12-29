@@ -10,17 +10,19 @@ def parse_args
   args, opts = AdventIo.parse_cli
 
   year = as_int(args[0])
-  day = as_int(args[1]) # optional
-  lang = opts[:lang]&.to_sym # optional
+  # optional
+  day = as_int(args[1])
+  # optional
+  lang = opts[:lang]&.to_sym
 
   current_year = Time.now.year
   raise "Invalid year: #{year.inspect}" if (2015..current_year).exclude?(year)
   raise "Invalid day: #{day.inspect}" if !day.nil? && (1..25).exclude?(day)
 
-  { year:, day:, lang: }
+  {year:, day:, lang:}
 rescue => err
-  warn "Usage: meta/setup.rb <year> [<day>] [--lang=<lang>]"
-  warn "  Error: #{err.message}"
+  warn("Usage: meta/setup.rb <year> [<day>] [--lang=<lang>]")
+  warn("  Error: #{err.message}")
   exit(1)
 end
 
