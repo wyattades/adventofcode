@@ -207,6 +207,8 @@ module AdventIo
     argv.each do |arg|
       if (m = arg.match(/^--(\w+)=(.*)$/))
         opts[m[1].to_sym] = m[2]
+      elsif (m = arg.match(/^--(\w+)$/))
+        opts[m[1].to_sym] = True
       elsif arg.start_with?("-")
         raise "Unknown option: #{arg}"
       else
