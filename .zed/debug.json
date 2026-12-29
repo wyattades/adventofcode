@@ -1,0 +1,11 @@
+// Project-local debug tasks
+//
+// For more documentation on how to configure debug tasks,
+// see: https://zed.dev/docs/debugger
+[{
+  "label": "debug-py",
+  "adapter": "Debugpy",
+  "cwd": "${ZED_DIRNAME}",
+  "request": "launch",
+  "program": "${ZED_FILE}"
+}]

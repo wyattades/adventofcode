@@ -1,4 +1,1 @@
-{
-  "trailingComma": "all",
-  "plugins": ["@prettier/plugin-ruby"]
-}
+{}

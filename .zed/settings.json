@@ -1,0 +1,24 @@
+{  "format_on_save": "on",
+"languages" : {
+  "Python": {
+    "language_servers": ["ty", "ruff"],
+    "format_on_save": "on",
+    "code_actions_on_format": {
+      "source.fixAll.ruff": true,
+      "source.organizeImports.ruff": true,
+    },
+    "formatter": {
+      "language_server": {
+        "name": "ruff",
+      },
+    },
+  },
+  "Ruby": {
+    "formatter": {
+      "external": {
+        "command": "rubyfmt",
+        "arguments": ["--fail-fast"],
+      },
+    },
+  },
+} }

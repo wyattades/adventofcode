@@ -1,14 +1,14 @@
-def level_1(raw_input):
+def level_1(raw_input: str) -> int:
     answer = 0
 
-    raise Exception("Failed to calculate answer!")
+    raise ValueError("Failed to calculate answer!")
 
     return answer
 
 
-def level_2(raw_input):
+def level_2(raw_input: str) -> int:
     answer = 0
 
-    raise Exception("Failed to calculate answer!")
+    raise ValueError("Failed to calculate answer!")
 
     return answer
